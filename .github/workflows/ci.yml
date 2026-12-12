@@ -32,7 +32,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - name: Lint
         env:
@@ -47,14 +46,6 @@ jobs:
         env:
           BUILD_STRICT: '1'
         run: npm run build
-      # Made once, here: the smoke job downloads it.
-      - name: Keep the build for the browser checks
-        uses: actions/upload-artifact@v6
-        with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
 
   smoke:
     needs: [quick, tests]
@@ -63,10 +54,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-browser
-      - uses: actions/download-artifact@v7
-        with:
-          name: dist
-          path: dist
+      # Built here, not downloaded: no artifact is stored (owner, 12 Dec 2026: 0 Actions storage per day).
+      - run: npm run build
       - name: Smoke (boot, views, every deck opens)
         run: npm run smoke:lite -- dist
 
