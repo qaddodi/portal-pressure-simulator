@@ -6,23 +6,15 @@ runs:
     - uses: actions/setup-node@v5
       with:
         node-version: 22
-        cache: npm
     - run: npm ci
       shell: bash
     - name: Playwright version
       id: playwright
       shell: bash
       run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v5
-      id: playwright-cache
-      with:
-        path: ~/.cache/ms-playwright
-        # (ImageOS, e.g. ubuntu24: a new runner image gets its own Chromium rather than one cached on the old image)
-        key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ steps.playwright.outputs.version }}
     # Composite steps cannot set timeout-minutes, so `timeout` caps the downloads: a slow mirror
     # then fails this step clearly instead of eating the job.
     - name: Download Chromium
-      if: steps.playwright-cache.outputs.cache-hit != 'true'
       shell: bash
       run: timeout 240 npx playwright install chromium
     # The runner image usually has every library Chromium needs already; apt (the slow,

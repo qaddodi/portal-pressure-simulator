@@ -33,7 +33,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - name: Lint
         if: inputs.lint
@@ -54,29 +53,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
-      - name: Restore saved deck states
-        id: states
-        uses: actions/cache/restore@v5
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1
-        with:
-          path: node_modules/.cache/pps-deck-states
-          key: deck-states-${{ hashFiles('src/engine/**', 'src/worker-core.js', 'src/worker.js', 'src/ui/decks/**') }}
       - name: Compute the deck states
-        if: steps.states.outputs.cache-hit != 'true'
         run: node scripts/warm-deck-states.mjs
-      - name: Save deck states
-        if: always() && steps.states.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        continue-on-error: true
-        timeout-minutes: 2
-        with:
-          path: node_modules/.cache/pps-deck-states
-          key: deck-states-${{ hashFiles('src/engine/**', 'src/worker-core.js', 'src/worker.js', 'src/ui/decks/**') }}
 
   unit:
     name: Unit tests ${{ matrix.shard }}/4
@@ -93,17 +72,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
-      # Only read here (the states job saves them); a miss only warns and the tests compute what they need.
-      - name: Restore saved deck states
-        uses: actions/cache/restore@v5
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1
-        with:
-          path: node_modules/.cache/pps-deck-states
-          key: deck-states-${{ hashFiles('src/engine/**', 'src/worker-core.js', 'src/worker.js', 'src/ui/decks/**') }}
       - name: Unit tests (share ${{ matrix.shard }} of 4)
         run: node scripts/test-shard.mjs --run ${{ matrix.shard }}/4

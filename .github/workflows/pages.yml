@@ -65,30 +65,14 @@ jobs:
           ref: ${{ github.sha }}
           path: preview
 
-      # Main's build is kept per main commit, so a preview deploy rebuilds only the preview.
-      - name: Main's commit
-        id: live
-        run: echo "sha=$(git -C live rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Main's build from an earlier deploy
-        id: live-dist
-        uses: actions/cache@v5
-        continue-on-error: true
-        with:
-          path: live/dist
-          key: live-dist-${{ steps.live.outputs.sha }}
-
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            live/package-lock.json
-            preview/package-lock.json
 
       # A copy whose build script has no "pages-build" marker is served as its source.
       - name: Build
         env:
-          LIVE_KEPT: ${{ steps.live-dist.outputs.cache-hit }}
+          LIVE_KEPT: ''
           STRICT: ${{ github.ref_name == 'main' && '1' || '' }}
         run: |
           ready() { grep -q 'pages-build' "$1/scripts/build.mjs" 2>/dev/null; }
